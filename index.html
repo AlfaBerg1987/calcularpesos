@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Pesos</title>
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --bg-light: #1e293b;
+    --bg-card-dark: rgba(255,255,255,0.08);
+    --bg-card-light: rgba(255, 255, 255, 0.95);
+    --text-dark: #e2e8f0;
+    --text-light: #1e293b;
+    --border-dark: rgba(255,255,255,0.05);
+    --border-light: rgba(0,0,0,0.07);
+    --primary: #38bdf8;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --shadow-dark: rgba(0,0,0,0.9);
+    --shadow-light: rgba(0,0,0,0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    user-select: none;
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, var(--bg-dark), var(--bg-light));
+    min-height: 100vh;
+    padding: 50px 15px 70px 15px;
+    color: var(--text-dark);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: all 0.4s ease;
+  }
+
+  body.modo-dia { background: #f1f5f9; color: var(--text-light); }
+
+  body::before {
+    content: "Controle de Pesos";
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%) rotate(-10deg);
+    font-size: 40px; font-weight: 900;
+    color: rgba(255,255,255,0.03);
+    letter-spacing: 6px; pointer-events: none;
+    z-index: -1; text-align: center;
+  }
+
+  body.modo-dia::before { color: rgba(0,0,0,0.04); }
+
+  table {
+    border-collapse: collapse; 
+    width: auto;
+    margin: 0 auto 20px auto;
+    background: var(--bg-card-dark); 
+    backdrop-filter: blur(10px);
+    border-radius: 8px; 
+    box-shadow: 0 15px 40px var(--shadow-dark);
+    transition: all 0.4s ease;
+  }
+
+  body.modo-dia table {
+    background: var(--bg-card-light);
+    box-shadow: 0 15px 40px var(--shadow-light);
+  }
+
+  td { 
+    padding: 4px 3px;
+    text-align: center;
+    border: 1px solid var(--border-dark);
+    transition: border-color 0.4s;
+  }
+
+  body.modo-dia td { border-color: var(--border-light); }
+
+  input {
+    width: 80px; 
+    padding: 6px 4px; 
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.4);
+    background: rgba(15,23,42,0.8); 
+    color: #fff;
+    font-size: 15px; 
+    text-align: center;
+    text-transform: uppercase;
+    transition: all 0.3s ease;
+  }
+
+  body.modo-dia input {
+    background: #ffffff; 
+    color: #000000; 
+    border: 1px solid #000000; 
+  }
+
+  input:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(56,189,248,0.3);
+    transform: scale(1.03);
+  }
+
+  .input-container {
+    display: flex; gap: 15px;
+    justify-content: center; flex-wrap: wrap;
+    margin: 15px 0;
+    width: 100%;
+    max-width: 660px;
+  }
+
+  .input-group {
+    display: flex; flex-direction: column; gap: 4px;
+    flex: 1 1 280px;
+  }
+
+  .input-group label { font-weight: 600; font-size: 14px; text-align: left; }
+
+  #produto, #cliente {
+    width: 100%;
+    padding: 8px 10px;
+    text-align: left;
+  }
+
+  .total-container {
+    margin: 10px 0; padding: 20px 30px;
+    border-radius: 25px;
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    width: 100%;
+    max-width: 380px;
+  }
+
+  .total-valor { font-size: 42px; font-weight: 900; margin-top: 8px; display: block; }
+
+  .badge-abatimento {
+    display: none; background: var(--warning);
+    color: #000; font-size: 11px; font-weight: 700;
+    padding: 4px 12px; border-radius: 20px;
+    margin-top: 8px; animation: pulsar 1.5s infinite;
+  }
+
+  @keyframes pulsar { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+  .btn-group {
+    display: flex; gap: 12px;
+    justify-content: center; flex-wrap: wrap;
+    margin: 20px 0;
+    width: 100%;
+    max-width: 660px;
+  }
+
+  .btn {
+    padding: 12px 24px; font-size: 14px;
+    font-weight: 600; color: #fff; border: none;
+    border-radius: 12px; cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    text-transform: uppercase;
+  }
+
+  .btn:hover { transform: translateY(-3px); }
+  .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+  .btn-success { background: linear-gradient(135deg, #22c55e, #16a34a); }
+
+  .footer {
+    margin-top: 20px; font-size: 13px;
+    color: rgba(255,255,255,0.4);
+    text-align: center;
+  }
+  body.modo-dia .footer { color: rgba(0,0,0,0.5); }
+
+  .theme-toggle { position: fixed; top: 10px; right: 10px; z-index: 999; width: 70px; height: 34px; }
+  .theme-switch { display: none; }
+  .theme-toggle label {
+    display: block; width: 100%; height: 100%;
+    background: rgba(255,255,255,0.2); border-radius: 30px;
+    position: relative; cursor: pointer;
+  }
+  body.modo-dia .theme-toggle label { background: rgba(0,0,0,0.2); }
+  .theme-toggle label::after {
+    content: '🌙'; width: 30px; height: 30px;
+    position: absolute; top: 2px; left: 2px;
+    border-radius: 50%; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    transition: 0.3s;
+  }
+  .theme-switch:checked + label::after { transform: translateX(36px); content: '🌞'; }
+
+  .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); }
+  .modal-content { background: #1e293b; margin: 15% auto; padding: 25px; border-radius: 16px; width: 90%; max-width: 450px; text-align: center; color: #fff; }
+  body.modo-dia .modal-content { background: #fff; color: #1e293b; }
+  
+  .notification { position: fixed; top: 60px; right: 15px; background: var(--danger); color: white; padding: 12px 18px; border-radius: 8px; z-index: 1001; transform: translateX(450px); transition: 0.3s; max-width: 90%; }
+  .notification.show { transform: translateX(0); }
+
+  #manualBtn {
+    position: fixed; bottom: 10px; right: 10px;
+    padding: 10px 18px; font-size: 13px; font-weight: bold;
+    cursor: help; background-color: #F59E0B; color: black;
+    border: none; border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3); z-index: 1000;
+  }
+
+  #manualModal {
+    display: none; position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%; background-color: rgba(0,0,0,0.6);
+    justify-content: center; align-items: center; z-index: 1002;
+  }
+
+  #manualContent {
+    background-color: white; color: black; padding: 20px;
+    border-radius: 12px; max-width: 400px; width: 90%; text-align: left;
+  }
+
+  #closeBtn {
+    background-color: red; color: white; border: none;
+    padding: 5px 10px; float: right; cursor: pointer;
+    border-radius: 6px; font-weight: bold;
+  }
+
+  ul { padding-left: 20px; margin-top: 15px; }
+
+  /* Tela de visualização do relatório */
+  #area-relatorio {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: #ffffff;
+    color: #1e293b;
+    z-index: 9999;
+    overflow-y: auto;
+    padding: 20px;
+    text-align: left;
+  }
+
+  /* Regra oficial de impressão (PC e Celular) */
+  @media print {
+    body > *:not(#area-relatorio) {
+      display: none !important;
+    }
+    #area-relatorio {
+      position: static !important;
+      display: block !important;
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    .no-print {
+      display: none !important;
+    }
+  }
+
+  /* =========================================================
+     CELULARES (até 600px): Layout Otimizado
+     ========================================================= */
+  @media (max-width: 600px) {
+    body {
+      padding: 15px 12px 25px 12px; 
+    }
+
+    /* 1. TABELA DE PESOS */
+    table {
+      display: block;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    tbody {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      width: 100%;
+    }
+    tr { display: contents; }
+    td {
+      display: block;
+      width: 100%;
+      padding: 4px;
+    }
+    input {
+      width: 100%;
+      font-size: 16px;
+      padding: 8px 4px;
+    }
+
+    /* 2. CLIENTE E PRODUTO */
+    .input-container {
+      gap: 10px;
+      margin: 10px 0;
+    }
+    .input-group {
+      flex: 1 1 100%;
+    }
+    .input-group label {
+      font-size: 13px;
+      margin-left: 2px;
+    }
+    #produto, #cliente {
+      font-size: 16px;
+      padding: 10px 12px;
+      border-radius: 8px;
+    }
+
+    /* 3. TOTAL GERAL */
+    .total-container {
+      padding: 12px 20px;
+      border-radius: 16px;
+      margin: 8px 0;
+      max-width: 100%;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+    .total-valor {
+      font-size: 28px;
+      margin-top: 2px;
+    }
+
+    /* 4. BOTÕES PRINCIPAIS */
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 14px 0;
+      width: 100%;
+    }
+    .btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 8px;
+      font-size: 12.5px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.3px;
+    }
+    .btn-group .btn:last-child:nth-child(odd) {
+      grid-column: span 2;
+    }
+
+    /* 5. DIA/NOITE E INSTRUÇÕES LADO A LADO NO FIM DA PÁGINA */
+    .controles-rodape {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    body.modo-dia .controles-rodape {
+      border-top-color: rgba(0, 0, 0, 0.1);
+    }
+
+    .theme-toggle, #manualBtn {
+      position: static;
+      top: auto;
+      bottom: auto;
+      left: auto;
+      right: auto;
+    }
+
+    #manualBtn {
+      padding: 9px 16px;
+      font-size: 13px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <table>
+    <tbody id="tabela-pesos"></tbody>
+  </table>
+
+  <div class="input-container">
+    <div class="input-group">
+      <label for="produto">Produto:</label>
+      <input type="text" id="produto" placeholder="Ex: Suplex">
+    </div>
+    <div class="input-group">
+      <label for="cliente">Cliente:</label>
+      <input type="text" id="cliente" placeholder="Nome do cliente">
+    </div>
+  </div>
+
+  <div class="total-container">
+    <span style="font-weight: bold; color: black;">TOTAL GERAL:</span><br>
+    <span id="total" class="total-valor">0,00 kg</span>
+    <div class="badge-abatimento" id="badge-abatimento">⚠️ DESCONTO TARA 0,30 kg ATIVO</div>
+  </div>
+  
+  <div class="btn-group">
+    <button class="btn btn-danger" data-action="limpar">Limpar</button>
+    <button class="btn btn-primary" data-action="salvar">Imprimir</button>
+    <button class="btn btn-success" data-action="abatimento">Tara 0,30 kg</button>
+  </div>
+
+  <div class="controles-rodape">
+    <div class="theme-toggle">
+      <input type="checkbox" id="theme-switch" class="theme-switch">
+      <label for="theme-switch"></label>
+    </div>
+
+    <button id="manualBtn">Instruções</button>
+  </div>
+
+  <div class="footer">• Desenvolvido por Rosemberg - 📞 62-9.92896805 — 2026</div>
+
+  <div id="manualModal">
+    <div id="manualContent">
+      <button id="closeBtn">X</button>
+      <h2>Não é necessário utilizar ponto ou vírgula.</h2>
+      <br>
+      <hr><hr>
+      <h2 style="text-align: center;">Exemplos de Conversão:</h2>
+      <ul>
+        <li><i>20 = 0,20 kg (Peso mínimo)</i></li>
+        <li><i>100 = 1,00 kg</i></li>
+        <li><i>1000 = 10,00 kg</i></li>
+        <li><i>1020 = 10,20 kg</i></li>
+        <li><i>10000 = 100,00 kg (Máximo)</i></li>
+        <li><i>Modo Deus = 0000</i></li>
+        <br><hr>
+        <hr>
+      </ul>
+    </div>
+  </div>
+
+  <div id="modal-confirmacao" class="modal">
+    <div class="modal-content">
+      <h3 id="modal-titulo"></h3>
+      <p id="modal-mensagem" style="margin-top: 15px;"></p>
+      <div style="display: flex; gap: 15px; justify-content: center; margin-top: 25px;">
+        <button class="btn btn-danger" data-action="cancelar">Cancelar</button>
+        <button class="btn btn-primary" data-action="confirmar">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="area-relatorio"></div>
+
+<script>
+class ControlePesos {
+    constructor() {
+      this.TOTAL_CAMPOS = 50;
+      this.abatimentoAtivo = false;
+      this.currentModalResolve = null;
+      this.init();
+    }
+
+    init() {
+      this.criarTabela();
+      this.bindEvents();
+      this.loadTheme();
+      this.loadData();
+    }
+
+    criarTabela() {
+      const tbody = document.getElementById('tabela-pesos');
+      let contador = 1;
+      for (let linha = 0; linha < 5; linha++) {
+        const tr = document.createElement('tr');
+        for (let col = 0; col < 10; col++) {
+          const td = document.createElement('td');
+          const input = document.createElement('input');
+          
+          input.id = `peso${contador}`;
+          input.type = 'text';
+          input.setAttribute('inputmode', 'numeric');
+          //input.placeholder = contador;
+          input.maxLength = 6;
+          input.dataset.field = 'peso';
+
+          input.addEventListener('input', () => {
+            // REGRA MODO DEUS TELEMÓVEL: Verifica se digitou 0000
+            if (input.value === '0000') {
+              this.ativarModoDeus();
+              input.blur(); // Fecha o teclado no telemóvel
+              return;
+            }
+
+            // Permite a palavra "Deus" ou o valor padrão "10,00" sem aplicar o filtro numérico bruto
+            if (input.value === 'Deus' || input.value === '10,00') return;
+
+            input.value = input.value.replace(/\D/g, '');
+          });
+
+          input.addEventListener('blur', () => {
+            this.formatarPeso(input);
+          });
+
+          td.appendChild(input);
+          tr.appendChild(td);
+          contador++;
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    bindEvents() {
+      document.addEventListener('click', (e) => {
+        const action = e.target.dataset.action;
+        if(action === 'limpar') this.limparCampos();
+        if(action === 'salvar') this.salvarEAbrirPesos();
+        if(action === 'abatimento') this.calcularComAbatimento();
+        if(action === 'confirmar') this.confirmModal();
+        if(action === 'cancelar') this.cancelModal();
+        
+        if(e.target.id === 'manualBtn') document.getElementById('manualModal').style.display = 'flex';
+        if(e.target.id === 'closeBtn' || e.target.id === 'manualModal') document.getElementById('manualModal').style.display = 'none';
+      });
+
+      document.addEventListener('input', (e) => {
+        if (e.target.id === 'produto' || e.target.id === 'cliente') e.target.value = e.target.value.toUpperCase();
+        this.salvarLocal();
+        this.resetarAbatimento();
+      });
+
+      document.addEventListener('keydown', (e) => this.handleKeyboard(e));
+      document.getElementById('theme-switch').addEventListener('change', (e) => this.toggleTheme(e.target.checked));
+      
+      document.addEventListener('contextmenu', e => {
+        if (e.target.tagName !== 'INPUT') e.preventDefault();
+      });
+      document.addEventListener('selectstart', e => {
+        if (e.target.tagName !== 'INPUT') e.preventDefault();
+      });
+    }
+
+    handleKeyboard(e) {
+      if (e.key === 'Enter') {
+        const campos = Array.from(document.querySelectorAll('input'));
+        const index = campos.indexOf(document.activeElement);
+        if (index > -1) {
+          e.preventDefault();
+          const proximo = campos[index + 1];
+          if (proximo) proximo.focus();
+        }
+      }
+      if (e.key === 'F2') {
+        e.preventDefault();
+        // REGRA COMPUTADOR (F2): Preenche tudo com "10,00" diretamente
+        this.ativarPreenchimentoPadrao();
+      }
+    }
+
+    // Função interna isolada para aplicar o Modo Deus (Celular: "0000")
+    ativarModoDeus() {
+      document.querySelectorAll('input[data-field="peso"]').forEach(campo => {
+        campo.value = 'Deus';
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      this.calcularTotal();
+    }
+
+    // Função para aplicar o Preenchimento Padrão (Computador: F2 -> "10,00")
+    ativarPreenchimentoPadrao() {
+      document.querySelectorAll('input[data-field="peso"]').forEach(campo => {
+        campo.value = '10,00';
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      this.calcularTotal();
+    }
+
+    formatarPeso(input) {
+      // Impede que a formatação automática apague a vírgula do F2 ou remova o texto do Modo Deus
+      if (input.value === 'Deus' || input.value === '10,00') return;
+
+      let valor = input.value.replace(/\D/g, '');
+      if (valor.length > 5) valor = valor.slice(0, 5);
+      if (!valor) { input.value = ""; this.calcularTotal(); return; }
+      
+      let numero = valor / 100;
+      if (numero > 0 && numero < 0.2) { 
+        this.showNotification("Erro: O peso mínimo permitido é 0,20 kg."); 
+        input.value=""; 
+        this.calcularTotal(); 
+        return; 
+      }
+      if (numero > 100) { 
+        this.showNotification("Erro: O peso máximo permitido é 100,00 kg."); 
+        input.value=""; 
+        this.calcularTotal(); 
+        return; 
+      }
+      input.value = numero.toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+      this.calcularTotal();
+    }
+
+    calcularTotal() {
+      let total = 0;
+      const campos = document.querySelectorAll('input[data-field="peso"]');
+      
+      campos.forEach(input => {
+        if(input.value) {
+          if (input.value === 'Deus') return;
+
+          let valor = parseFloat(input.value.replace(',','.')) || 0;
+          if(this.abatimentoAtivo) valor = Math.max(0, valor-0.300);
+          total += valor;
+        }
+      });
+
+      const totalElemento = document.getElementById('total');
+      totalElemento.textContent = total.toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}) + ' kg';
+      totalElemento.style.color = (total >= 500) ? "#22c55e" : "";
+    }
+
+    async calcularComAbatimento() {
+      const preenchidos = Array.from(document.querySelectorAll('input[data-field="peso"]')).filter(i=>i.value).length;
+      if(preenchidos===0){ this.showNotification('Nenhum campo preenchido.'); return; }
+      const ok = await this.showModal('Confirmar desconto', `Aplicar desconto de 0,30 kg em cada um dos ${preenchidos} pesos?`);
+      if(!ok) return;
+      this.abatimentoAtivo = true;
+      document.getElementById('badge-abatimento').style.display='block';
+      this.calcularTotal();
+    }
+
+    resetarAbatimento() { 
+      if(this.abatimentoAtivo) { 
+        this.abatimentoAtivo=false; 
+        document.getElementById('badge-abatimento').style.display='none'; 
+        this.calcularTotal(); 
+      } 
+    }
+
+    async limparCampos() { 
+      if(await this.showModal('Limpar Tudo','Confirma a limpeza de todos os campos?')) {
+        document.querySelectorAll('input').forEach(i=>i.value='');
+        this.resetarAbatimento();
+        localStorage.removeItem('re-estamparia');
+        this.calcularTotal();
+      }
+    }
+
+    async salvarEAbrirPesos() {
+      const produto = document.getElementById('produto').value.trim() || 'NÃO INFORMADO';
+      const dadosPesos = this.getPesosFormatados();
+      if (dadosPesos.length === 0) {
+        this.showNotification('Nenhum peso informado.');
+        return;
+      }
+
+      const area = document.getElementById('area-relatorio');
+      area.innerHTML = this.gerarHTMLImpressao(produto, dadosPesos);
+      area.style.display = 'block';
+    }
+
+    fecharRelatorio() {
+      document.getElementById('area-relatorio').style.display = 'none';
+    }
+
+    compartilharWhatsApp(produto) {
+      const cliente = document.getElementById('cliente').value.trim() || 'NÃO INFORMADO';
+      const pesos = this.getPesosFormatados();
+      const bruto = this.calcularTotalOriginal();
+      const liquido = this.abatimentoAtivo ? this.calcularTotalAbatido() : bruto;
+      const tara = (parseFloat(bruto.replace(',', '.')) - parseFloat(liquido.replace(',', '.'))).toFixed(2).replace('.', ',');
+
+      let texto = `*CONTROLE DE PESAGEM*
+`;
+      texto += `*Cliente:* ${cliente}
+`;
+      texto += `*Produto:* ${produto}
+`;
+      texto += `------------------------
+`;
+      pesos.forEach(p => {
+        texto += `Nº ${p.numero}: *${p.valor} kg*
+`;
+      });
+      texto += `------------------------
+`;
+      texto += `*Peso Bruto:* ${bruto} kg
+`;
+      if (this.abatimentoAtivo) {
+        texto += `*Desconto Tara:* - ${tara} kg
+`;
+      }
+      texto += `*PESO LÍQUIDO:* *${liquido} kg*`;
+
+      const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`;
+      window.open(url, '_blank');
+    }
+
+    getPesosFormatados() {
+      const pesos=[];
+      for(let i=1;i<=this.TOTAL_CAMPOS;i++){
+        const campo=document.getElementById(`peso${i}`);
+        if(campo && campo.value){
+          if (campo.value === 'Deus') {
+            pesos.push({numero:i, valor:'Deus'});
+            continue;
+          }
+          let valor=parseFloat(campo.value.replace(',','.'))||0;
+          if(this.abatimentoAtivo) valor=Math.max(0,valor-0.300);
+          pesos.push({numero:i,valor:valor.toFixed(2).replace('.',',')});
+        }
+      }
+      return pesos;
+    }
+
+    gerarHTMLImpressao(produto, pesos) {
+      const cliente = document.getElementById('cliente').value.trim();
+      const agora = new Date();
+      let linhasTabela = '';
+      const metade = Math.ceil(pesos.length / 2);
+
+      for (let i = 0; i < metade; i++) {
+        const p1 = pesos[i];
+        const p2 = pesos[i + metade];
+        
+        const sufixo1 = p1.valor === 'Deus' ? '' : ' kg';
+        const sufixo2 = p2 && p2.valor === 'Deus' ? '' : ' kg';
+
+        linhasTabela += `
+          <tr>
+            <td style="color:#64748b; font-weight:bold; width:35px; border:1px solid #000; padding:6px;">${p1.numero}</td>
+            <td style="font-weight:600; color:#0f172a; border:1px solid #000; padding:6px;">${p1.valor}${sufixo1}</td>
+            <td style="width:20px; border:none;"></td>
+            <td style="color:#64748b; font-weight:bold; width:35px; border:1px solid #000; padding:6px;">${p2 ? p2.numero : '-'}</td>
+            <td style="font-weight:600; color:#0f172a; border:1px solid #000; padding:6px;">${p2 ? p2.valor + sufixo2 : '-'}</td>
+          </tr>`;
+      }
+
+      const brutoNumerico = parseFloat(this.calcularTotalOriginal().replace(',', '.'));
+      const liquidoNumerico = this.abatimentoAtivo ? parseFloat(this.calcularTotalAbatido().replace(',', '.')) : brutoNumerico;
+      const taraTotal = (brutoNumerico - liquidoNumerico).toFixed(2).replace('.', ',');
+
+      return `
+        <div style="max-width: 700px; margin: 0 auto; font-family: 'Segoe UI', sans-serif;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:20px; border-bottom: 2px solid #0f172a; padding-bottom:10px;">
+            <div>
+              <h1 style="font-size:22px; color:#0f172a;">Controle de Pesagem</h1>
+              <p style="font-size:12px; color:#64748b;">Emissão: ${agora.toLocaleString('pt-BR')}</p>
+            </div>
+            <div style="text-align:right;">
+              <b style="display:block; font-size:11px; color:#64748b;">CLIENTE:</b>
+              <span style="font-weight:700; color:#0f172a;">${cliente || 'NÃO INFORMADO'}</span>
+            </div>
+          </div>
+          
+          <div style="margin-bottom:15px;">
+            <b style="font-size:11px; color:#64748b;">PRODUTO:</b>
+            <span style="font-weight:700; font-size:16px; display:block; color:#0f172a;">${produto}</span>
+          </div>
+
+          <table style="width:100%; border-collapse:collapse; margin-bottom:20px; background:#fff; box-shadow:none; display:table;">
+            <thead>
+              <tr>
+                <th style="border:1px solid #000; padding:6px; background:#f1f5f9; text-align:left;">Nº</th>
+                <th style="border:1px solid #000; padding:6px; background:#f1f5f9; text-align:left;">Peso</th>
+                <th style="border:none; background:none;"></th>
+                <th style="border:1px solid #000; padding:6px; background:#f1f5f9; text-align:left;">Nº</th>
+                <th style="border:1px solid #000; padding:6px; background:#f1f5f9; text-align:left;">Peso</th>
+              </tr>
+            </thead>
+            <tbody style="display:table-row-group;">${linhasTabela}</tbody>
+          </table>
+
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); background:#0f172a; color:#fff; padding:15px; border-radius:8px; gap:10px;">
+            <div>
+              <b style="font-size:10px; color:#94a3b8; text-transform:uppercase; display:block;">Peso Bruto:</b>
+              <span style="font-size:16px; font-weight:800;">${brutoNumerico.toFixed(2).replace('.', ',')} kg</span>
+            </div>
+            <div style="text-align:center;">
+              <b style="font-size:10px; color:#94a3b8; text-transform:uppercase; display:block;">Desconto (Tara):</b>
+              <span style="font-size:16px; font-weight:800; color:#fbbf24;">- ${taraTotal} kg</span>
+            </div>
+            <div style="text-align:right;">
+              <b style="font-size:10px; color:#94a3b8; text-transform:uppercase; display:block;">Peso Líquido:</b>
+              <span style="font-size:16px; font-weight:800; color:#38bdf8;">${liquidoNumerico.toFixed(2).replace('.', ',')} kg</span>
+            </div>
+          </div>
+
+          <div class="no-print" style="display:flex; flex-direction:column; gap:10px; margin-top:25px;">
+            <button onclick="controlePesos.compartilharWhatsApp('${produto.replace(/'/g, "\'")}')" style="width:100%; padding:14px; background:#25D366; color:#fff; border:none; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer;">
+              📲 Enviar pelo WhatsApp
+            </button>
+            <button onclick="controlePesos.fecharRelatorio()" style="width:100%; padding:12px; background:#64748b; color:#fff; border:none; border-radius:8px; font-size:15px; font-weight:bold; cursor:pointer;">
+              ⬅️ Voltar
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    calcularTotalOriginal() {
+      let t = 0;
+      document.querySelectorAll('input[data-field="peso"]').forEach(c => {
+        if(c.value && c.value !== 'Deus') t += parseFloat(c.value.replace(',','.')) || 0;
+      });
+      return t.toFixed(2).replace('.',',');
+    }
+
+    calcularTotalAbatido() {
+      let t = 0;
+      document.querySelectorAll('input[data-field="peso"]').forEach(c => {
+        if(c.value && c.value !== 'Deus') t += Math.max(0, (parseFloat(c.value.replace(',','.')) || 0)-0.300);
+      });
+      return t.toFixed(2).replace('.',',');
+    }
+
+    async showModal(titulo, mensagem) {
+      document.getElementById('modal-titulo').textContent = titulo;
+      document.getElementById('modal-mensagem').textContent = mensagem;
+      document.getElementById('modal-confirmacao').style.display='block';
+      return new Promise(res=>{this.currentModalResolve=res;});
+    }
+
+    confirmModal() { this.currentModalResolve(true); document.getElementById('modal-confirmacao').style.display='none'; }
+    cancelModal() { this.currentModalResolve(false); document.getElementById('modal-confirmacao').style.display='none'; }
+
+    showNotification(msg) {
+      const n=document.createElement('div');
+      n.className='notification';
+      n.textContent=msg;
+      document.body.appendChild(n);
+      setTimeout(()=>n.classList.add('show'),100);
+      setTimeout(()=>{ n.classList.remove('show'); setTimeout(()=>n.remove(),300); },3000);
+    }
+
+    toggleTheme(dia){ document.body.classList.toggle('modo-dia',dia); localStorage.setItem('tema',dia?'dia':'noite'); }
+
+    salvarLocal(){
+      const d={};
+      document.querySelectorAll('input').forEach(i=>{ if(i.value) d[i.id]=i.value; });
+      localStorage.setItem('re-estamparia',JSON.stringify(d));
+    }
+
+    loadData(){
+      try{
+        const raw=localStorage.getItem('re-estamparia');
+        if(!raw) return;
+        const dados=JSON.parse(raw);
+        Object.entries(dados).forEach(([id,valor])=>{
+          const el=document.getElementById(id);
+          if(el) el.value=valor;
+        });
+        this.calcularTotal();
+      }catch{ localStorage.removeItem('re-estamparia'); }
+    }
+
+    loadTheme(){
+      if(localStorage.getItem('tema')==='dia'){
+        document.getElementById('theme-switch').checked=true;
+        document.body.classList.add('modo-dia');
+      }
+    }
+}
+
+const controlePesos = new ControlePesos();
+  </script>
+ </body>
+</html>
