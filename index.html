@@ -382,45 +382,7 @@
       padding: 9px 16px;
       font-size: 13px;
     }
-  /* Ajuste do Relatório e Botões no Celular */
-@media (max-width: 600px) {
-  #area-relatorio {
-    padding: 12px 10px 95px 10px !important; /* Espaço extra embaixo para os botões fixos */
   }
-
-  /* Evita que a tabela estoure a largura do celular e force zoom out */
-  #area-relatorio table {
-    font-size: 12px !important;
-  }
-  #area-relatorio th,
-  #area-relatorio td {
-    padding: 4px 3px !important;
-    font-size: 12px !important;
-  }
-
-  /* Barra de botões fixa no rodapé, grande e espaçada para o dedo */
-  .barra-botoes-relatorio {
-    position: fixed !important;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    background: #ffffff;
-    padding: 12px 14px;
-    box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.15);
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 12px !important;
-    z-index: 10000;
-  }
-
-  .barra-botoes-relatorio button {
-    min-height: 50px !important;
-    font-size: 16px !important;
-    border-radius: 10px !important;
-    touch-action: manipulation; /* Evita atraso de toque e zoom acidental */
-  }
-}
-
 </style>
 </head>
 <body>
@@ -855,18 +817,18 @@ class ControlePesos {
             </div>
           </div>
 
-<div class="no-print barra-botoes-relatorio" style="display:flex; flex-direction:column; gap:14px; margin-top:25px;">
-  <button onclick="window.print()" style="width:100%; min-height:50px; padding:14px; background:#2563eb; color:#fff; border:none; border-radius:10px; font-size:16px; font-weight:bold; cursor:pointer; touch-action:manipulation;">
-    🖨️ Imprimir / Salvar PDF
-  </button>
-  <button onclick="controlePesos.compartilharWhatsApp('${produto.replace(/'/g, "\\'")}')" style="width:100%; min-height:50px; padding:14px; background:#25D366; color:#fff; border:none; border-radius:10px; font-size:16px; font-weight:bold; cursor:pointer; touch-action:manipulation;">
-    📲 Enviar pelo WhatsApp
-  </button>
-  <button onclick="controlePesos.fecharRelatorio()" style="width:100%; min-height:50px; padding:14px; background:#64748b; color:#fff; border:none; border-radius:10px; font-size:16px; font-weight:bold; cursor:pointer; touch-action:manipulation;">
-    ⬅️ Voltar
-  </button>
-</div>
-
+          <div class="no-print" style="display:flex; flex-direction:column; gap:20px; margin-top:25px;">
+            <button onclick="window.print()" style="width:100%; padding:20px; background:#2563eb; color:#fff; border:none; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer;">
+              🖨️ Imprimir / Salvar PDF
+            </button>
+            <button onclick="controlePesos.compartilharWhatsApp('${produto.replace(/'/g, "\\'")}')" style="width:100%; padding:20px; background:#25D366; color:#fff; border:none; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer;">
+              📲 Enviar pelo WhatsApp
+            </button>
+            <button onclick="controlePesos.fecharRelatorio()" style="width:100%; padding:20px; background:#64748b; color:#fff; border:none; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer;">
+              ⬅️ Voltar
+            </button>
+          </div>
+        </div>
       `;
     }
 
